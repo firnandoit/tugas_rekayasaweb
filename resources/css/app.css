@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-gray-50 text-gray-800 antialiased;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .btn-primary {
+        @apply btn bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500;
+    }
+    .btn-secondary {
+        @apply btn bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:ring-brand-500;
+    }
+    .btn-danger {
+        @apply btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+    }
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+    .card {
+        @apply rounded-xl border border-gray-200 bg-white shadow-sm;
+    }
+    .label {
+        @apply mb-1 block text-sm font-medium text-gray-700;
+    }
+    .input {
+        @apply block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500;
+    }
+    .badge {
+        @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+    .table-admin {
+        @apply w-full text-left text-sm text-gray-600;
+    }
+    .table-admin thead {
+        @apply bg-gray-50 text-xs uppercase tracking-wide text-gray-500;
+    }
+    .table-admin th {
+        @apply px-4 py-3 font-semibold;
+    }
+    .table-admin td {
+        @apply border-t border-gray-100 px-4 py-3 align-middle;
+    }
+    .prose-content {
+        @apply text-gray-700 leading-relaxed;
+    }
+    .prose-content h1 { @apply mt-6 mb-3 text-2xl font-bold text-gray-900; }
+    .prose-content h2 { @apply mt-6 mb-3 text-xl font-bold text-gray-900; }
+    .prose-content h3 { @apply mt-5 mb-2 text-lg font-semibold text-gray-900; }
+    .prose-content p { @apply mb-4; }
+    .prose-content ul { @apply mb-4 list-disc pl-6; }
+    .prose-content ol { @apply mb-4 list-decimal pl-6; }
+    .prose-content a { @apply text-brand-700 underline; }
+    .prose-content img { @apply my-4 rounded-lg; }
+    .prose-content blockquote { @apply my-4 border-l-4 border-brand-500 bg-brand-50 px-4 py-2 italic; }
+}

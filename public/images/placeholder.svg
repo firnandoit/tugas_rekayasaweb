@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#ECFDF5"/>
+  <path d="M400 190c-40 0-72 32-72 72s32 72 72 72 72-32 72-72-32-72-72-72Z" stroke="#059669" stroke-width="8"/>
+  <path d="M250 440c20-50 78-80 150-80s130 30 150 80" stroke="#059669" stroke-width="8" stroke-linecap="round"/>
+  <text x="400" y="540" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#047857">Gambar belum tersedia</text>
+</svg>

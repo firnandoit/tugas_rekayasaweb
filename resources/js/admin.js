@@ -1,0 +1,300 @@
+const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+function toast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const el = document.createElement('div');
+    el.className =
+        'pointer-events-auto rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg transition ' +
+        (type === 'error' ? 'bg-red-600' : 'bg-brand-600');
+    el.textContent = message;
+    container.appendChild(el);
+
+    setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+    }, 3500);
+}
+
+window.toast = toast;
+
+window.closeModal = function () {
+    const root = document.getElementById('modal-root');
+    if (root) root.innerHTML = '';
+    document.body.classList.remove('overflow-hidden');
+
+    if (window.tinymce) {
+        window.tinymce.remove('#modal-root textarea.richtext');
+    }
+};
+
+window.initRichText = function (scope = document) {
+    if (!window.tinymce) return;
+
+    scope.querySelectorAll('textarea.richtext').forEach((el) => {
+        if (el.dataset.tinymceReady) return;
+        el.dataset.tinymceReady = '1';
+
+        window.tinymce.init({
+            target: el,
+            menubar: false,
+            height: 320,
+            plugins: 'lists link image table code',
+            toolbar: 'undo redo | bold italic underline | bullist numlist | link image table | code',
+            branding: false,
+            promotion: false,
+            images_upload_handler: (blobInfo) =>
+                new Promise((resolve, reject) => {
+                    const form = new FormData();
+                    form.append('file', blobInfo.blob(), blobInfo.filename());
+
+                    fetch('/admin/upload/image', {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrfToken(), Accept: 'application/json' },
+                        body: form,
+                    })
+                        .then((response) => response.json())
+                        .then((data) => (data.location ? resolve(data.location) : reject('Gagal mengunggah gambar')))
+                        .catch(() => reject('Gagal mengunggah gambar'));
+                }),
+        });
+    });
+};
+
+window.openModal = async function (url) {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+
+    root.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center">
+            <div class="absolute inset-0 bg-gray-900/60"></div>
+            <div class="relative rounded-xl bg-white px-8 py-6 text-sm text-gray-500 shadow-xl">Memuat data&hellip;</div>
+        </div>`;
+
+    try {
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error('Gagal memuat formulir.');
+
+        root.innerHTML = await response.text();
+        document.body.classList.add('overflow-hidden');
+        window.initRichText(root);
+
+        const firstInput = root.querySelector('input:not([type=hidden]):not([type=file]), textarea, select');
+        if (firstInput) firstInput.focus();
+    } catch (error) {
+        root.innerHTML = '';
+        toast(error.message, 'error');
+    }
+};
+
+function clearErrors(form) {
+    form.querySelectorAll('[data-error]').forEach((el) => el.remove());
+    form.querySelectorAll('.input, .border-red-500').forEach((el) => el.classList.remove('border-red-500'));
+}
+
+function showErrors(form, errors) {
+    Object.entries(errors).forEach(([name, messages]) => {
+        const input = form.querySelector(`[name="${name}"]`);
+        if (!input) return;
+
+        input.classList.add('border-red-500');
+
+        const error = document.createElement('p');
+        error.dataset.error = '1';
+        error.className = 'mt-1 text-xs font-medium text-red-600';
+        error.textContent = messages[0];
+        input.insertAdjacentElement('afterend', error);
+    });
+}
+
+async function refreshTable() {
+    const wrapper = document.getElementById('crud-table');
+    if (!wrapper) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('partial', '1');
+
+    const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    if (response.ok) {
+        wrapper.innerHTML = await response.text();
+    }
+}
+
+document.addEventListener('click', (event) => {
+    const itemDelete = event.target.closest('[data-item-delete-url]');
+    if (itemDelete) {
+        event.preventDefault();
+        if (!window.confirm('Hapus item galeri ini?')) return;
+
+        fetch(itemDelete.dataset.itemDeleteUrl, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken(),
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(async (response) => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.message || 'Gagal menghapus item.');
+                toast(data.message || 'Item dihapus.');
+                window.openModal(itemDelete.dataset.refreshUrl);
+            })
+            .catch((error) => toast(error.message, 'error'));
+        return;
+    }
+
+    const opener = event.target.closest('[data-modal-url]');
+    if (opener) {
+        event.preventDefault();
+        window.openModal(opener.dataset.modalUrl);
+        return;
+    }
+
+    const deleter = event.target.closest('[data-delete-url]');
+    if (deleter) {
+        event.preventDefault();
+        if (!window.confirm(deleter.dataset.confirm || 'Hapus data ini? Tindakan tidak dapat dibatalkan.')) return;
+
+        fetch(deleter.dataset.deleteUrl, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken(),
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(async (response) => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.message || 'Gagal menghapus data.');
+
+                toast(data.message || 'Data berhasil dihapus.');
+                refreshTable();
+            })
+            .catch((error) => toast(error.message, 'error'));
+    }
+});
+
+document.addEventListener('submit', async (event) => {
+    const itemsForm = event.target.closest('[data-items-form]');
+    if (itemsForm) {
+        event.preventDefault();
+        clearErrors(itemsForm);
+
+        const button = itemsForm.querySelector('[type="submit"]');
+        if (button) button.disabled = true;
+
+        try {
+            const response = await fetch(itemsForm.action, {
+                method: 'POST',
+                body: new FormData(itemsForm),
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken(),
+                },
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                if (data.errors) showErrors(itemsForm, data.errors);
+                throw new Error(data.message || 'Gagal menambahkan item.');
+            }
+
+            toast(data.message || 'Item berhasil ditambahkan.');
+            window.openModal(itemsForm.dataset.refreshUrl);
+        } catch (error) {
+            toast(error.message, 'error');
+        } finally {
+            if (button) button.disabled = false;
+        }
+        return;
+    }
+
+    const searchForm = event.target.closest('[data-table-search]');
+    if (searchForm) {
+        event.preventDefault();
+
+        const url = new URL(searchForm.action);
+        new URLSearchParams(new FormData(searchForm)).forEach((value, key) => {
+            if (value !== '') url.searchParams.set(key, value);
+        });
+        url.searchParams.set('partial', '1');
+
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (response.ok) {
+            document.getElementById('crud-table').innerHTML = await response.text();
+            const visible = new URL(searchForm.action);
+            new URLSearchParams(new FormData(searchForm)).forEach((value, key) => {
+                if (value !== '') visible.searchParams.set(key, value);
+            });
+            history.replaceState({}, '', visible);
+        }
+        return;
+    }
+
+    const form = event.target.closest('[data-crud-form]');
+    if (!form) return;
+
+    event.preventDefault();
+    clearErrors(form);
+
+    const submit = form.querySelector('[type="submit"]');
+    const original = submit?.textContent;
+    if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Menyimpan…';
+    }
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken(),
+            },
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 422) {
+            showErrors(form, data.errors || {});
+            toast('Periksa kembali isian formulir.', 'error');
+            return;
+        }
+
+        if (!response.ok) throw new Error(data.message || 'Gagal menyimpan data.');
+
+        window.closeModal();
+        toast(data.message || 'Data berhasil disimpan.');
+
+        if (form.dataset.reloadOnSuccess !== undefined) {
+            window.location.reload();
+            return;
+        }
+
+        refreshTable();
+    } catch (error) {
+        toast(error.message, 'error');
+    } finally {
+        if (submit) {
+            submit.disabled = false;
+            submit.textContent = original;
+        }
+    }
+});
+
+document.addEventListener('change', (event) => {
+    const input = event.target.closest('[data-image-input]');
+    if (!input || !input.files || !input.files[0]) return;
+
+    const preview = input.closest('[data-image-field]')?.querySelector('[data-image-preview]');
+    if (!preview) return;
+
+    preview.src = URL.createObjectURL(input.files[0]);
+    preview.classList.remove('hidden');
+});
