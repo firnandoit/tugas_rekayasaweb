@@ -21,7 +21,7 @@ class UserController extends Controller
             })
             ->orderBy('name')
             ->paginate(10)
-            ->withQueryString();
+            ->appends($request->except(['partial', 'page']));
 
         if ($request->boolean('partial')) {
             return view('admin.users.table', compact('users'));

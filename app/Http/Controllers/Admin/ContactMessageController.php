@@ -22,7 +22,7 @@ class ContactMessageController extends Controller
             ->when($request->input('status') === 'read', fn ($query) => $query->where('is_read', true))
             ->latest()
             ->paginate(10)
-            ->withQueryString();
+            ->appends($request->except(['partial', 'page']));
 
         if ($request->boolean('partial')) {
             return view('admin.messages.table', compact('messages'));

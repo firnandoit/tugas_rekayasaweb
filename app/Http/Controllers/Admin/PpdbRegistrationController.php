@@ -14,11 +14,11 @@ class PpdbRegistrationController extends Controller
 {
     public function index(Request $request): View
     {
-        $registrations = $this->filtered($request)->paginate(15)->withQueryString();
+        $registrations = $this->filtered($request)->paginate(15)->appends($request->except(['partial', 'page']));
         $periods = PpdbPeriod::orderBy('name')->get();
 
         if ($request->boolean('partial')) {
-            return view('admin.ppdb.table', compact('registrations'));
+            return view('admin.ppdb.table', compact('registrations', 'periods'));
         }
 
         return view('admin.ppdb.index', compact('registrations', 'periods'));

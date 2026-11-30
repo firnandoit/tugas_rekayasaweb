@@ -13,7 +13,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin.js'])
     @stack('head')
 </head>
-<body class="h-full bg-gray-100 font-sans text-gray-800 antialiased" x-data="{ sidebar: false }">
+<body class="h-full bg-gray-100 font-sans text-gray-800 antialiased" x-data="{ sidebar: false }" data-admin-base="{{ parse_url(url('/admin'), PHP_URL_PATH) }}">
+    <div id="spa-progress" class="pointer-events-none fixed inset-x-0 top-0 z-[80] h-0.5 opacity-0 transition-opacity duration-200">
+        <div class="h-full w-0 bg-brand-500 transition-all duration-300 ease-out"></div>
+    </div>
+
     <div x-show="sidebar" x-transition.opacity class="fixed inset-0 z-30 bg-gray-900/50 lg:hidden" @click="sidebar = false" style="display:none"></div>
 
     @include('admin.partials.sidebar')
@@ -21,7 +25,7 @@
     <div class="lg:pl-64">
         @include('admin.partials.topbar')
 
-        <main class="p-4 sm:p-6">
+        <main id="admin-content" class="p-4 sm:p-6">
             @if (session('status'))
                 <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">{{ session('status') }}</div>
             @endif

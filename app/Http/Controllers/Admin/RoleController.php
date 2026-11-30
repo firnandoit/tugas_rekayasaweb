@@ -21,7 +21,7 @@ class RoleController extends Controller
             ->when($request->input('q'), fn ($query, $term) => $query->where('name', 'like', "%{$term}%"))
             ->orderBy('name')
             ->paginate(10)
-            ->withQueryString();
+            ->appends($request->except(['partial', 'page']));
 
         if ($request->boolean('partial')) {
             return view('admin.roles.table', compact('roles'));

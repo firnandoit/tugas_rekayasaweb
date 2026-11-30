@@ -82,14 +82,14 @@
 
                                 @if (auth()->user()->can($config['permission'].'.edit'))
                                     <button type="button" class="rounded-md p-2 text-gray-400 hover:bg-brand-50 hover:text-brand-700" title="Edit"
-                                        data-modal-url="{{ route($config['route'].'.edit', $item) }}">
+                                        data-modal-url="{{ route($config['route'].'.edit', $item->getKey()) }}">
                                         <x-icon name="edit" class="h-4 w-4" />
                                     </button>
                                 @endif
 
                                 @if (auth()->user()->can($config['permission'].'.delete'))
                                     <button type="button" class="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Hapus"
-                                        data-delete-url="{{ route($config['route'].'.destroy', $item) }}">
+                                        data-delete-url="{{ route($config['route'].'.destroy', $item->getKey()) }}">
                                         <x-icon name="trash" class="h-4 w-4" />
                                     </button>
                                 @endif

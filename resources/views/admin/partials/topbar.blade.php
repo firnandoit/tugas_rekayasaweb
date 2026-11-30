@@ -4,8 +4,8 @@
             <x-icon name="menu" class="h-6 w-6" />
         </button>
         <div>
-            <h1 class="text-base font-bold text-gray-900">@yield('title', 'Dashboard')</h1>
-            <p class="text-xs text-gray-400">@yield('subtitle', 'Panel Administrasi Madrasah')</p>
+            <h1 id="page-title" class="text-base font-bold text-gray-900">@yield('title', 'Dashboard')</h1>
+            <p id="page-subtitle" class="text-xs text-gray-400">@yield('subtitle', 'Panel Administrasi Madrasah')</p>
         </div>
     </div>
 

@@ -231,6 +231,10 @@ document.addEventListener('submit', async (event) => {
                 if (value !== '') visible.searchParams.set(key, value);
             });
             history.replaceState({}, '', visible);
+
+            document.querySelectorAll('[data-query-link]').forEach((link) => {
+                link.href = link.dataset.queryLink + visible.search;
+            });
         }
         return;
     }
@@ -297,4 +301,152 @@ document.addEventListener('change', (event) => {
 
     preview.src = URL.createObjectURL(input.files[0]);
     preview.classList.remove('hidden');
+});
+
+/* ------------------------------------------------------------------
+ | SPA-like admin navigation
+ | Sidebar and admin content links swap only #admin-content instead of
+ | reloading the whole page. Falls back to a normal visit on any error.
+ * ------------------------------------------------------------------ */
+
+let spaBusy = false;
+
+function spaProgressStart() {
+    const bar = document.getElementById('spa-progress');
+    if (!bar) return;
+
+    const fill = bar.firstElementChild;
+    bar.classList.remove('opacity-0');
+    fill.style.width = '10%';
+    requestAnimationFrame(() => {
+        fill.style.width = '75%';
+    });
+}
+
+function spaProgressDone() {
+    const bar = document.getElementById('spa-progress');
+    if (!bar) return;
+
+    const fill = bar.firstElementChild;
+    fill.style.width = '100%';
+    window.setTimeout(() => {
+        bar.classList.add('opacity-0');
+        window.setTimeout(() => {
+            fill.style.width = '0';
+        }, 250);
+    }, 180);
+}
+
+function spaUpdateNav(pathname) {
+    document.querySelectorAll('[data-spa-link][data-nav-path]').forEach((link) => {
+        const path = link.dataset.navPath;
+        const exact = link.hasAttribute('data-nav-exact');
+        const active = exact ? pathname === path : pathname === path || pathname.startsWith(path + '/');
+
+        const activeClass = (link.dataset.activeClass || '').split(' ').filter(Boolean);
+        const inactiveClass = (link.dataset.inactiveClass || '').split(' ').filter(Boolean);
+
+        link.classList.remove(...activeClass, ...inactiveClass);
+        link.classList.add(...(active ? activeClass : inactiveClass));
+    });
+}
+
+async function spaNavigate(url, push = true) {
+    const main = document.getElementById('admin-content');
+    if (!main || spaBusy) return;
+
+    spaBusy = true;
+    spaProgressStart();
+
+    try {
+        const response = await fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+            redirect: 'follow',
+        });
+
+        // Redirected to login, forbidden, or server error: do a real visit.
+        if (!response.ok || response.redirected) {
+            window.location.href = response.url || url;
+            return;
+        }
+
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const next = doc.getElementById('admin-content');
+
+        if (!next) {
+            window.location.href = url;
+            return;
+        }
+
+        window.closeModal();
+        main.innerHTML = next.innerHTML;
+
+        const nextTitle = doc.getElementById('page-title');
+        const nextSubtitle = doc.getElementById('page-subtitle');
+        const title = document.getElementById('page-title');
+        const subtitle = document.getElementById('page-subtitle');
+
+        if (nextTitle && title) title.textContent = nextTitle.textContent;
+        if (nextSubtitle && subtitle) subtitle.textContent = nextSubtitle.textContent;
+        if (doc.title) document.title = doc.title;
+
+        if (push) {
+            history.pushState({ spa: true }, '', url);
+        }
+
+        spaUpdateNav(new URL(url, window.location.origin).pathname);
+        window.scrollTo(0, 0);
+
+        if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+            window.Alpine.initTree(main);
+        }
+        window.initRichText(main);
+    } catch (error) {
+        window.location.href = url;
+    } finally {
+        spaBusy = false;
+        spaProgressDone();
+    }
+}
+
+document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    if (link.hasAttribute('download') || link.hasAttribute('data-no-spa')) return;
+    if (link.target && link.target !== '_self') return;
+
+    const isSidebarLink = link.hasAttribute('data-spa-link');
+    const isContentLink = !!link.closest('#admin-content');
+    if (!isSidebarLink && !isContentLink) return;
+
+    const url = new URL(link.href, window.location.origin);
+    const adminBase = document.body.dataset.adminBase || '/admin';
+
+    if (url.origin !== window.location.origin) return;
+    if (url.pathname !== adminBase && !url.pathname.startsWith(adminBase + '/')) return;
+
+    // Same-page anchors should still scroll normally.
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+
+    event.preventDefault();
+
+    if (url.pathname === window.location.pathname && url.search === window.location.search) {
+        window.scrollTo(0, 0);
+        return;
+    }
+
+    spaNavigate(url.href);
+});
+
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+history.replaceState({ spa: true }, '', window.location.href);
+
+window.addEventListener('popstate', () => {
+    spaNavigate(window.location.href, false);
 });

@@ -14,6 +14,7 @@ use App\Models\Program;
 use App\Models\Teacher;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
@@ -76,13 +77,16 @@ class ProfileController extends Controller
 
     public function download(Download $download): StreamedResponse
     {
+        /** @var FilesystemAdapter $disk */
         $path = Storage::disk('public')->path($download->file);
 
         abort_unless(file_exists($path), 404, 'Berkas tidak ditemukan.');
 
         $download->increment('download_count');
 
-        return Storage::disk('public')->download($download->file, $download->title.'.'.pathinfo($download->file, PATHINFO_EXTENSION));
+        $filename = str_replace(['/', '\\'], '-', $download->title) . '.' . pathinfo($download->file, PATHINFO_EXTENSION);
+
+        return Storage::disk('public')->download($download->file, $filename);
     }
 
     public function announcements(): View

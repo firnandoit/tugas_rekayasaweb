@@ -2,6 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Category;
+use App\Models\Gallery;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\PpdbPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesUsers;
@@ -57,7 +62,14 @@ class AdminPagesTest extends TestCase
 
         $user = $this->userWithRole('Super Admin');
 
-        foreach (['admin.posts.create', 'admin.users.create', 'admin.roles.create'] as $routeName) {
+        foreach ([
+            'admin.posts.create',
+            'admin.categories.create',
+            'admin.pages.create',
+            'admin.galleries.create',
+            'admin.users.create',
+            'admin.roles.create',
+        ] as $routeName) {
             $this->actingAs($user)
                 ->get(route($routeName), ['X-Requested-With' => 'XMLHttpRequest'])
                 ->assertOk();
@@ -77,5 +89,50 @@ class AdminPagesTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('<!DOCTYPE html>', false);
         $response->assertSee('table-admin', false);
+    }
+
+    public function test_slug_based_crud_edit_links_use_numeric_ids(): void
+    {
+        Storage::fake('public');
+        $this->seed();
+
+        $user = $this->userWithRole('Super Admin');
+
+        $records = [
+            'admin.posts' => Post::firstOrFail(),
+            'admin.categories' => Category::firstOrFail(),
+            'admin.pages' => Page::firstOrFail(),
+            'admin.galleries' => Gallery::firstOrFail(),
+        ];
+
+        foreach ($records as $route => $record) {
+            $this->actingAs($user)
+                ->get(route($route.'.index'))
+                ->assertOk()
+                ->assertSee(route($route.'.edit', $record->getKey()), false);
+
+            $this->actingAs($user)
+                ->get(route($route.'.edit', $record->getKey()), ['X-Requested-With' => 'XMLHttpRequest'])
+                ->assertOk();
+        }
+    }
+
+    public function test_ppdb_filter_partial_includes_period_options(): void
+    {
+        Storage::fake('public');
+        $this->seed();
+
+        $user = $this->userWithRole('Super Admin');
+        $period = PpdbPeriod::firstOrFail();
+
+        $this->actingAs($user)
+            ->get(route('admin.ppdb-registrations.index', [
+                'partial' => 1,
+                'status' => 'baru',
+                'period_id' => $period->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Semua periode')
+            ->assertSee($period->name);
     }
 }

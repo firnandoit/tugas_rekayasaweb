@@ -1,58 +1,150 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MA NU Raden Umar Said — Portal Sekolah
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Portal resmi MA NU Raden Umar Said (Kudus) berbasis Laravel + Blade + Tailwind CSS.
+Berisi situs publik, PPDB online, panel admin, pengaturan situs, serta manajemen
+pengguna dan hak akses.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Situs publik**: beranda, profil madrasah, berita, guru & staf, program,
+  ekstrakurikuler, fasilitas, prestasi, galeri dengan lightbox, unduhan,
+  pengumuman, agenda, kontak + peta, dan tombol WhatsApp.
+- **PPDB online**: formulir pendaftaran, cek status pendaftaran, dan ekspor CSV
+  pendaftar dari panel admin.
+- **Panel admin**: dashboard statistik, grafik pendaftar bulanan, CRUD berbasis
+  modal + AJAX, pencarian, paginasi, dan log aktivitas.
+- **Hak akses**: role & permission (Super Admin, Admin, Operator Berita,
+  Operator PPDB, Guru). Menu sidebar otomatis mengikuti permission pengguna.
+- **Pengaturan situs**: hampir semua teks, logo, favicon, dan gambar dapat
+  diubah dari menu **Pengaturan Situs** tanpa mengubah kode.
+- **SEO**: meta title/description, Open Graph, `sitemap.xml`, dan URL ramah
+  mesin pencari (slug).
+- **Navigasi admin SPA-like**: klik menu sidebar hanya memuat ulang area konten
+  via AJAX; sidebar, topbar, dan status login tidak ikut dimuat ulang.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Persyaratan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Composer 2
+- Node.js 20+ dan npm
+- MySQL 8 (atau MariaDB 10.6+)
+- Ekstensi PHP: `pdo_mysql`, `gd`, `fileinfo`, `mbstring`, `openssl`
 
-## Learning Laravel
+## Instalasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Pasang dependensi PHP dan JavaScript.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   ```bash
+   composer install
+   npm install
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+2. Salin berkas environment dan buat application key.
 
-## Agentic Development
+   ```bash
+   copy .env.example .env
+   php artisan key:generate
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+3. Buat database MySQL, misalnya `db_marusrus`, lalu sesuaikan `.env`:
+
+   ```dotenv
+   APP_NAME="MA NU Raden Umar Said"
+   APP_URL=http://marus.test
+   APP_TIMEZONE=Asia/Jakarta
+   APP_LOCALE=id
+   APP_FALLBACK_LOCALE=id
+   APP_FAKER_LOCALE=id_ID
+
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=db_marusrus
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. Jalankan migrasi beserta data contoh.
+
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+
+5. Buat tautan penyimpanan publik (wajib untuk logo, gambar, dan berkas unduhan).
+
+   ```bash
+   php artisan storage:link
+   ```
+
+6. Build aset frontend.
+
+   ```bash
+   npm run build
+   ```
+
+7. Jalankan aplikasi.
+
+   ```bash
+   php artisan serve
+   ```
+
+   Atau arahkan virtual host (misalnya Laragon) ke folder `public`.
+
+## Akun Demo
+
+Semua akun hasil seeder memakai kata sandi **`password123`**.
+
+| Email                        | Role            | Akses utama                              |
+| ---------------------------- | --------------- | ---------------------------------------- |
+| `admin@marusrus.sch.id`      | Super Admin     | Seluruh fitur dan pengaturan             |
+| `admin2@marusrus.sch.id`     | Admin           | Konten, profil, PPDB, pesan, log         |
+| `berita@marusrus.sch.id`     | Operator Berita | Berita, kategori, pengumuman, agenda     |
+| `ppdb@marusrus.sch.id`       | Operator PPDB   | Periode PPDB dan data pendaftar          |
+| `guru@marusrus.sch.id`       | Guru            | Dashboard dan data profil terbatas       |
+
+> **Penting:** akun demo hanya untuk pengembangan. Ganti kata sandi atau hapus
+> akun tersebut sebelum situs dipakai di lingkungan produksi.
+
+## Struktur Panel Admin
+
+- `/admin` — dashboard
+- `/admin/posts`, `/admin/categories`, `/admin/pages`, `/admin/sliders`,
+  `/admin/menus` — konten
+- `/admin/announcements`, `/admin/events` — pengumuman dan agenda
+- `/admin/teachers`, `/admin/programs`, `/admin/extracurriculars`,
+  `/admin/facilities`, `/admin/achievements`, `/admin/testimonials`,
+  `/admin/galleries`, `/admin/downloads`, `/admin/partners` — profil madrasah
+- `/admin/ppdb-periods`, `/admin/ppdb-registrations` — PPDB
+- `/admin/messages` — pesan kontak
+- `/admin/settings` — pengaturan situs
+- `/admin/users`, `/admin/roles`, `/admin/activity` — sistem
+
+Registrasi publik dinonaktifkan. Pengguna baru hanya dapat dibuat oleh admin
+melalui menu **Pengguna**.
+
+## Pengujian
+
+Pengujian memakai SQLite in-memory (lihat `phpunit.xml`), sehingga tidak
+mengubah database pengembangan.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Untuk memeriksa seluruh route:
 
-## Contributing
+```bash
+php artisan route:list
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Catatan Pengembangan
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Semua unggahan gambar melewati `App\Support\ImageUploader` (maksimal lebar
+  1600 px, kualitas 80, format jpg/jpeg/png/webp, ukuran maksimal 2 MB).
+- Teks dan gambar situs diakses melalui helper `setting()` dan `setting_image()`
+  dengan cache; cache dibersihkan otomatis saat pengaturan disimpan.
+- Navigasi admin memakai `fetch` + `history.pushState`. Bila respons gagal
+  (misalnya sesi berakhir atau server error), halaman kembali dimuat penuh
+  sebagai fallback.
+- Jika tampilan tidak berubah setelah mengubah CSS/JS, jalankan
+  `npm run build` lalu `php artisan view:clear`.

@@ -22,7 +22,7 @@ abstract class CrudController extends Controller
     public function index(Request $request): View
     {
         $config = $this->config();
-        $items = $this->query($request)->paginate(10)->withQueryString();
+        $items = $this->query($request)->paginate(10)->appends($request->except(['partial', 'page']));
 
         if ($request->boolean('partial')) {
             return view('admin.crud.table', compact('config', 'items'));

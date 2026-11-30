@@ -3,7 +3,7 @@
 
     <div class="relative mx-auto my-6 w-full max-w-3xl px-4">
         <form data-crud-form
-              action="{{ $record ? route($config['route'].'.update', $record) : route($config['route'].'.store') }}"
+              action="{{ $record ? route($config['route'].'.update', $record->getKey()) : route($config['route'].'.store') }}"
               method="POST"
               enctype="multipart/form-data"
               class="card">
