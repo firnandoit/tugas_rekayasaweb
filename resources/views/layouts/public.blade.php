@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('meta_title', setting('site_name', config('app.name')) . ' — ' . setting('tagline', ''))</title>
+    <title>@yield('meta_title', setting('site_name', config('app.name')) . ' | ' . setting('tagline', ''))</title>
     <meta name="description" content="@yield('meta_description', setting('meta_description'))">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
@@ -26,6 +26,9 @@
 </head>
 
 <body class="bg-white font-sans text-gray-700 antialiased" x-data="{ mobileMenu: false }" @keydown.escape.window="mobileMenu = false">
+    @if (request()->routeIs('home'))
+        @include('partials.preloader')
+    @endif
     @php
     $navMenus = \App\Models\Menu::active()
     ->whereNull('parent_id')
@@ -186,7 +189,7 @@
             {{-- Right Actions (CTA + Mobile Toggle) --}}
             <div class="flex shrink-0 items-center gap-2.5">
                 <a href="{{ route('ppdb.index') }}"
-                    class="hidden items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-700 hover:shadow-md active:scale-[0.98] sm:inline-flex">
+                    class="hidden items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-700/20 transition hover:bg-brand-800 hover:shadow-md active:scale-[0.98] sm:inline-flex">
                     <span>Daftar PPDB</span>
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
@@ -265,7 +268,7 @@
 
                 <div class="pt-3">
                     <a href="{{ route('ppdb.index') }}"
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800">
                         <span>Daftar PPDB Sekarang</span>
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />

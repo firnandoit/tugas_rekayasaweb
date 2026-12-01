@@ -14,6 +14,26 @@
     [x-cloak] {
         display: none !important;
     }
+
+    html.is-preloading,
+    html.is-preloading body {
+        overflow: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+}
+
+@layer utilities {
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 @layer components {
@@ -21,7 +41,7 @@
         @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
     }
     .btn-primary {
-        @apply btn bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500;
+        @apply btn bg-brand-700 text-white hover:bg-brand-800 focus:ring-brand-500;
     }
     .btn-secondary {
         @apply btn bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:ring-brand-500;
@@ -68,4 +88,70 @@
     .prose-content a { @apply text-brand-700 underline; }
     .prose-content img { @apply my-4 rounded-lg; }
     .prose-content blockquote { @apply my-4 border-l-4 border-brand-500 bg-brand-50 px-4 py-2 italic; }
+
+    .site-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background-color: #022c22;
+        transition: opacity 400ms ease, visibility 400ms ease;
+        animation: site-preloader-failsafe 200ms ease 5s forwards;
+    }
+    .site-preloader.is-done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    .site-preloader__logo {
+        display: grid;
+        place-items: center;
+        width: 5.5rem;
+        height: 5.5rem;
+        margin-inline: auto;
+        padding: 0.75rem;
+        border-radius: 9999px;
+        background: #fff;
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18), 0 0 46px rgb(0 0 0 / 0.32);
+        animation: site-preloader-spin 1s linear infinite;
+    }
+    .site-preloader__logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    .site-preloader__name {
+        margin-top: 1.25rem;
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: #fff;
+    }
+    .site-preloader__hint {
+        margin-top: 0.35rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6ee7b7;
+    }
+}
+
+@keyframes site-preloader-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes site-preloader-failsafe {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-preloader__logo {
+        animation: none;
+    }
 }

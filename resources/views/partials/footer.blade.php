@@ -13,7 +13,7 @@
             <div class="mt-5 flex items-center gap-3">
                 @foreach (['facebook', 'instagram', 'youtube', 'tiktok'] as $social)
                     @if (setting($social))
-                        <a href="{{ setting($social) }}" target="_blank" rel="noopener" class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20" aria-label="{{ ucfirst($social) }}">
+                        <a href="{{ setting($social) }}" target="_blank" rel="noopener" class="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20" aria-label="{{ ucfirst($social) }}">
                             <x-brand-icon :name="$social" class="h-4 w-4" />
                         </a>
                     @endif
@@ -26,7 +26,11 @@
             <ul class="mt-4 space-y-2 text-sm">
                 @foreach ($footerMenus as $menu)
                     <li>
-                        <a href="{{ $menu->url === '#' ? 'javascript:void(0)' : url($menu->url) }}" class="text-brand-200 transition hover:text-white">{{ $menu->title }}</a>
+                        @if ($menu->url === '#')
+                            <span class="font-semibold text-brand-100">{{ $menu->title }}</span>
+                        @else
+                            <a href="{{ url($menu->url) }}" class="text-brand-200 transition hover:text-white">{{ $menu->title }}</a>
+                        @endif
                     </li>
                 @endforeach
             </ul>
