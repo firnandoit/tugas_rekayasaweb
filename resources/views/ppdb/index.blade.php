@@ -36,8 +36,51 @@
                 </div>
 
                 @if ($period)
+                    <div class="card p-6">
+                        <h3 class="font-bold text-gray-900">Sudah pernah mendaftar?</h3>
+                        <p class="mt-1 text-sm leading-relaxed text-gray-600">
+                            Masukkan NISN untuk memeriksa apakah NISN sudah terdaftar di gelombang ini. Satu NISN hanya bisa mendaftar satu kali.
+                        </p>
+
+                        <form method="GET" action="{{ route('ppdb.index') }}" class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label class="sr-only" for="cek_nisn">NISN</label>
+                            <input type="text" id="cek_nisn" name="cek_nisn" inputmode="numeric" autocomplete="off" required
+                                   value="{{ $nisnCheck['nisn'] ?? '' }}"
+                                   class="input sm:max-w-xs" placeholder="10 digit NISN">
+                            <button type="submit" class="btn-secondary">Cek NISN</button>
+                        </form>
+
+                        @if ($nisnCheck)
+                            @if ($nisnCheck['nisn'] === '')
+                                <div class="mt-3 rounded-lg bg-red-50 p-4 text-sm text-red-800">
+                                    Masukkan NISN yang valid (10 angka).
+                                </div>
+                            @elseif ($nisnCheck['exists'])
+                                <div class="mt-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+                                    <p class="font-semibold">NISN {{ $nisnCheck['nisn'] }} sudah terdaftar.</p>
+                                    <p class="mt-1">
+                                        Untuk melihat status, gunakan NISN dan tanggal lahir pada menu
+                                        <a href="#cek-status" class="font-semibold underline">Cek Status Pendaftaran</a>.
+                                        Jika NISN ini bukan milik Anda, hubungi panitia.
+                                    </p>
+                                </div>
+                            @else
+                                <div class="mt-3 rounded-lg bg-green-50 p-4 text-sm text-green-900">
+                                    <p class="font-semibold">NISN {{ $nisnCheck['nisn'] }} belum terdaftar.</p>
+                                    <p class="mt-1">Silakan lanjutkan mengisi formulir di bawah.</p>
+                                </div>
+                            @endif
+                        @endif
+                    </div>
+                @endif
+
+                @if ($period)
                     <form method="POST" action="{{ route('ppdb.store') }}" enctype="multipart/form-data" class="card p-6">
                         @csrf
+                        <div class="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+                            <label for="website">Website</label>
+                            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
                         <h3 class="mb-4 font-bold text-gray-900">Formulir Pendaftaran</h3>
 
                         @if ($errors->any())
@@ -58,7 +101,10 @@
                             </div>
                             <div>
                                 <label class="label" for="nisn">NISN <span class="text-red-500">*</span></label>
-                                <input type="text" id="nisn" name="nisn" value="{{ old('nisn') }}" class="input" required>
+                                <input type="text" id="nisn" name="nisn" inputmode="numeric" maxlength="10" autocomplete="off"
+                                       value="{{ old('nisn', $nisnCheck['nisn'] ?? '') }}" class="input" required
+                                       aria-describedby="nisn-help">
+                                <p id="nisn-help" class="mt-1 text-xs text-gray-500">10 angka, sama dengan yang tertera di ijazah. Satu NISN hanya bisa mendaftar satu kali per gelombang.</p>
                             </div>
                             <div>
                                 <label class="label" for="jk">Jenis Kelamin <span class="text-red-500">*</span></label>
@@ -125,9 +171,9 @@
             </div>
 
             <aside class="space-y-6">
-                <div class="card p-5">
+                <div id="cek-status" class="card scroll-mt-28 p-5">
                     <h3 class="mb-3 font-bold text-gray-900">Cek Status Pendaftaran</h3>
-                    <p class="mb-3 text-sm text-gray-500">Masukkan nomor pendaftaran dan NISN untuk melihat status.</p>
+                    <p class="mb-3 text-sm text-gray-500">Masukkan NISN dan tanggal lahir yang dipakai saat mendaftar untuk melihat status.</p>
 
                     @if ($error)
                         <p class="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $error }}</p>
@@ -152,12 +198,13 @@
 
                     <form method="GET" action="{{ route('ppdb.check') }}" class="space-y-3">
                         <div>
-                            <label class="label" for="no_pendaftaran">No. Pendaftaran</label>
-                            <input type="text" id="no_pendaftaran" name="no_pendaftaran" value="{{ request('no_pendaftaran') }}" class="input" placeholder="PPDB20260001" required>
+                            <label class="label" for="nisn_check">NISN</label>
+                            <input type="text" id="nisn_check" name="nisn" inputmode="numeric" maxlength="10" autocomplete="off"
+                                   value="{{ request('nisn', $nisnCheck['nisn'] ?? '') }}" class="input" required>
                         </div>
                         <div>
-                            <label class="label" for="nisn_check">NISN</label>
-                            <input type="text" id="nisn_check" name="nisn" value="{{ request('nisn') }}" class="input" required>
+                            <label class="label" for="tgl_lahir_check">Tanggal Lahir</label>
+                            <input type="date" id="tgl_lahir_check" name="tgl_lahir" value="{{ request('tgl_lahir') }}" class="input" required>
                         </div>
                         <button type="submit" class="btn-primary w-full">Cek Status</button>
                     </form>

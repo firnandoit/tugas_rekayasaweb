@@ -6,36 +6,69 @@
 @section('content')
     {{-- Hero --}}
     @if ($sliders->isNotEmpty())
-        <section class="relative bg-brand-950" x-data="{ active: 0, total: {{ $sliders->count() }} }" x-init="setInterval(() => active = (active + 1) % total, 6500)">
-            @foreach ($sliders as $index => $slider)
-                <div x-show="active === {{ $index }}" x-transition.opacity.duration.700ms class="relative h-[480px] overflow-hidden sm:h-[560px]">
-                    <img src="{{ $slider->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($slider->image) : setting_image('hero_image') }}"
-                         alt="{{ $slider->title }}"
-                         loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                         class="h-full w-full object-cover">
-                    <div class="absolute inset-0 bg-gradient-to-r from-brand-950/95 via-brand-950/75 to-brand-900/30"></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-brand-950/80 via-transparent to-transparent"></div>
-                    <div class="absolute inset-0">
-                        <div class="mx-auto flex h-full max-w-7xl flex-col justify-center px-4 pb-12 sm:px-6 lg:px-8">
-                            <p class="font-arabic text-2xl text-accent-300">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
-                            <h1 class="mt-3 max-w-3xl text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">{{ $slider->title }}</h1>
-                            @if ($slider->subtitle)
-                                <p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100 sm:text-base">{{ $slider->subtitle }}</p>
-                            @endif
-                            @if ($slider->link)
-                                <div class="mt-7 flex flex-wrap gap-3">
-                                    <a href="{{ url($slider->link) }}" class="btn-primary">Selengkapnya</a>
-                                    <a href="{{ route('kontak.index') }}" class="btn bg-white/10 text-white ring-1 ring-white/40 hover:bg-white/20">Hubungi Kami</a>
-                                </div>
-                            @endif
+        <section class="relative bg-brand-950"
+                 x-data="{
+                     active: 0,
+                     total: {{ $sliders->count() }},
+                     timer: null,
+                     start() {
+                         this.stop();
+                         this.timer = setInterval(() => { this.active = (this.active + 1) % this.total }, 6500);
+                     },
+                     stop() {
+                         clearInterval(this.timer);
+                         this.timer = null;
+                     },
+                     go(index) {
+                         this.active = index;
+                         this.start();
+                     },
+                 }"
+                 x-init="start()"
+                 @mouseenter="stop()"
+                 @mouseleave="start()"
+                 @focusin="stop()"
+                 @focusout="if (! $el.contains($event.relatedTarget)) start()">
+            <div class="relative h-[480px] overflow-hidden sm:h-[560px]">
+                @foreach ($sliders as $index => $slider)
+                    <div x-show="active === {{ $index }}"
+                         @if ($index !== 0) x-cloak @endif
+                         x-transition:enter="transition-opacity ease-out duration-300 delay-200"
+                         x-transition:enter-start="opacity-0"
+                         x-transition:enter-end="opacity-100"
+                         x-transition:leave="transition-opacity ease-in duration-200"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0"
+                         class="absolute inset-0">
+                        <img src="{{ $slider->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($slider->image) : setting_image('hero_image') }}"
+                             alt="{{ $slider->title }}"
+                             loading="eager"
+                             fetchpriority="{{ $index === 0 ? 'high' : 'low' }}"
+                             class="h-full w-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-r from-brand-950/95 via-brand-950/75 to-brand-900/30"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-brand-950/80 via-transparent to-transparent"></div>
+                        <div class="absolute inset-0">
+                            <div class="mx-auto flex h-full max-w-7xl flex-col justify-center px-4 pb-12 sm:px-6 lg:px-8">
+                                <p class="font-arabic text-2xl text-accent-300">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+                                <h1 class="mt-3 max-w-3xl text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">{{ $slider->title }}</h1>
+                                @if ($slider->subtitle)
+                                    <p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100 sm:text-base">{{ $slider->subtitle }}</p>
+                                @endif
+                                @if ($slider->link)
+                                    <div class="mt-7 flex flex-wrap gap-3">
+                                        <a href="{{ url($slider->link) }}" class="btn-primary">Selengkapnya</a>
+                                        <a href="{{ route('kontak.index') }}" class="btn bg-white/10 text-white ring-1 ring-white/40 hover:bg-white/20">Hubungi Kami</a>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     </div>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
 
-            <div class="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-0.5">
+            <div class="absolute bottom-14 left-1/2 z-10 flex -translate-x-1/2 gap-0.5">
                 @foreach ($sliders as $index => $slider)
-                    <button type="button" @click="active = {{ $index }}"
+                    <button type="button" @click="go({{ $index }})"
                             class="flex h-11 w-11 items-center justify-center"
                             aria-label="Slide {{ $index + 1 }}">
                         <span :class="active === {{ $index }} ? 'w-8 bg-white' : 'w-2.5 bg-white/50'"
