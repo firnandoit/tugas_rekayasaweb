@@ -58,7 +58,7 @@ class PublicPagesTest extends TestCase
 
     public function test_simple_listing_pages_render(): void
     {
-        foreach (['guru.index', 'program.index', 'ekstrakurikuler.index', 'fasilitas.index', 'prestasi.index', 'galeri.index', 'unduhan.index', 'pengumuman.index', 'agenda.index', 'ppdb.index', 'kontak.index'] as $routeName) {
+        foreach (['guru.index', 'program.index', 'ekstrakurikuler.index', 'fasilitas.index', 'prestasi.index', 'galeri.index', 'unduhan.index', 'pengumuman.index', 'agenda.index', 'ppdb.index', 'ppdb.status', 'kontak.index'] as $routeName) {
             $this->get(route($routeName))->assertOk();
         }
     }
@@ -93,7 +93,7 @@ class PublicPagesTest extends TestCase
 
     public function test_ppdb_status_check_returns_not_found_message_for_unknown_number(): void
     {
-        $this->get(route('ppdb.check', ['no_pendaftaran' => 'TIDAKADA', 'nisn' => '000']))
+        $this->get(route('ppdb.check', ['nisn' => '0000000001', 'no_pendaftaran' => 'TIDAKADA', 'tgl_lahir' => '2011-01-01']))
             ->assertOk()
             ->assertSee('Data pendaftaran tidak ditemukan');
     }
@@ -103,9 +103,22 @@ class PublicPagesTest extends TestCase
         $registration = \App\Models\PpdbRegistration::firstOrFail();
 
         $this->get(route('ppdb.check', [
-            'no_pendaftaran' => $registration->no_pendaftaran,
             'nisn' => $registration->nisn,
+            'no_pendaftaran' => $registration->no_pendaftaran,
+            'tgl_lahir' => $registration->tgl_lahir->toDateString(),
         ]))->assertOk()->assertSee($registration->nama);
+    }
+
+    public function test_ppdb_status_check_requires_all_three_fields(): void
+    {
+        $registration = \App\Models\PpdbRegistration::firstOrFail();
+
+        $this->get(route('ppdb.check', [
+            'nisn' => $registration->nisn,
+            'no_pendaftaran' => $registration->no_pendaftaran,
+        ]))->assertOk()
+            ->assertSee('Lengkapi NISN, nomor pendaftaran, dan tanggal lahir')
+            ->assertDontSee($registration->nama);
     }
 
     public function test_contact_form_stores_message(): void

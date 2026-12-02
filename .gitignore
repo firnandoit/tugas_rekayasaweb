@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+DEPLOY-INFINITYFREE.md
+build-hosting.ps1
+htdocs.htaccess
+/deploy/upload

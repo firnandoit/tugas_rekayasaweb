@@ -44,7 +44,7 @@
             </div>
 
             <p class="mt-6 text-xs text-gray-400">
-                Simpan nomor pendaftaran ini. Status dapat dicek kapan saja menggunakan NISN dan tanggal lahir melalui menu PPDB.
+                Simpan nomor pendaftaran ini. Status dapat dicek kapan saja menggunakan NISN, nomor pendaftaran, dan tanggal lahir.
             </p>
         </div>
     </section>

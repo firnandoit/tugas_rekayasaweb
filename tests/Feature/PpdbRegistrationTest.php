@@ -128,35 +128,85 @@ class PpdbRegistrationTest extends TestCase
             ->assertSee('Masukkan NISN yang valid');
     }
 
-    public function test_status_can_be_checked_with_nisn_and_birth_date(): void
+    public function test_status_can_be_checked_with_nisn_number_and_birth_date(): void
     {
         $this->post(route('ppdb.store'), $this->payload());
+        $registration = PpdbRegistration::where('nisn', '0098765432')->firstOrFail();
 
-        $this->get(route('ppdb.check', ['nisn' => '0098765432', 'tgl_lahir' => '2011-05-17']))
+        $this->get(route('ppdb.status', [
+            'nisn' => '0098765432',
+            'no_pendaftaran' => $registration->no_pendaftaran,
+            'tgl_lahir' => '2011-05-17',
+        ]))
             ->assertOk()
             ->assertSee('Siswa Percobaan')
-            ->assertSee('0098765432');
+            ->assertSee($registration->no_pendaftaran);
     }
 
     public function test_status_check_fails_with_the_wrong_birth_date(): void
     {
         $this->post(route('ppdb.store'), $this->payload());
+        $registration = PpdbRegistration::where('nisn', '0098765432')->firstOrFail();
 
-        $this->get(route('ppdb.check', ['nisn' => '0098765432', 'tgl_lahir' => '2011-05-18']))
+        $this->get(route('ppdb.status', [
+            'nisn' => '0098765432',
+            'no_pendaftaran' => $registration->no_pendaftaran,
+            'tgl_lahir' => '2011-05-18',
+        ]))
             ->assertOk()
             ->assertSee('Data pendaftaran tidak ditemukan')
             ->assertDontSee('Siswa Percobaan');
     }
 
-    public function test_status_check_still_works_with_registration_number(): void
+    public function test_status_check_fails_with_the_wrong_registration_number(): void
     {
         $this->post(route('ppdb.store'), $this->payload());
-        $registration = PpdbRegistration::where('nisn', '0098765432')->firstOrFail();
 
-        $this->get(route('ppdb.check', [
-            'no_pendaftaran' => $registration->no_pendaftaran,
-            'nisn' => $registration->nisn,
-        ]))->assertOk()->assertSee('Siswa Percobaan');
+        $this->get(route('ppdb.status', [
+            'nisn' => '0098765432',
+            'no_pendaftaran' => 'PPDB20269999',
+            'tgl_lahir' => '2011-05-17',
+        ]))
+            ->assertOk()
+            ->assertSee('Data pendaftaran tidak ditemukan')
+            ->assertDontSee('Siswa Percobaan');
+    }
+
+    public function test_status_page_is_separate_from_the_registration_page(): void
+    {
+        $this->get(route('ppdb.index'))
+            ->assertOk()
+            ->assertSee('Langkah mendaftar')
+            ->assertSee(route('ppdb.status'))
+            ->assertDontSee('name="no_pendaftaran"', false);
+
+        $this->get(route('ppdb.status'))
+            ->assertOk()
+            ->assertSee('name="no_pendaftaran"', false)
+            ->assertSee('name="tgl_lahir"', false);
+    }
+
+    public function test_check_nisn_endpoint_returns_html_for_javascript_clients(): void
+    {
+        $this->post(route('ppdb.store'), $this->payload());
+
+        $this->getJson(route('ppdb.cek-nisn', ['nisn' => '0098765432']))
+            ->assertOk()
+            ->assertJson(['nisn' => '0098765432', 'exists' => true])
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'sudah terdaftar'));
+
+        $this->getJson(route('ppdb.cek-nisn', ['nisn' => '0011111111']))
+            ->assertOk()
+            ->assertJson(['exists' => false])
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'belum terdaftar'));
+    }
+
+    public function test_check_nisn_endpoint_flags_invalid_input(): void
+    {
+        $this->getJson(route('ppdb.cek-nisn', ['nisn' => '123']))
+            ->assertOk()
+            ->assertJson(['valid' => false, 'exists' => false])
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'Masukkan NISN yang valid'));
     }
 
     public function test_honeypot_field_blocks_bot_submissions(): void

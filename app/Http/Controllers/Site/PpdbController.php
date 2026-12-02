@@ -7,6 +7,7 @@ use App\Models\PpdbPeriod;
 use App\Models\PpdbRegistration;
 use App\Support\ImageUploader;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,45 +24,95 @@ class PpdbController extends Controller
 
     private const MAX_ATTEMPTS_PER_MINUTE = 20;
 
+    private const MAX_NISN_CHECKS_PER_MINUTE = 30;
+
     public function index(Request $request): View
     {
         $period = $this->activePeriod();
 
+        // Jalur cadangan bila JavaScript mati: form cek NISN dikirim biasa.
+        $nisnCheck = $request->filled('cek_nisn')
+            ? $this->nisnCheck($request->input('cek_nisn'))
+            : null;
+
+        return view('ppdb.index', compact('period', 'nisnCheck'));
+    }
+
+    /**
+     * Dipanggil lewat fetch dari form "Cek NISN", supaya halaman tidak
+     * ikut dimuat ulang dan siswa tidak terlempar ke atas.
+     */
+    public function checkNisn(Request $request): JsonResponse
+    {
+        $key = 'ppdb-cek-nisn:'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, self::MAX_NISN_CHECKS_PER_MINUTE)) {
+            return response()->json([
+                'message' => 'Terlalu banyak pengecekan NISN. Tunggu satu menit lalu coba lagi.',
+            ], 429);
+        }
+
+        RateLimiter::hit($key, 60);
+
+        $nisnCheck = $this->nisnCheck($request->input('nisn'));
+
+        return response()->json([
+            'nisn' => $nisnCheck['nisn'],
+            'valid' => $nisnCheck['valid'],
+            'exists' => $nisnCheck['exists'],
+            'html' => view('ppdb.partials.nisn-result', compact('nisnCheck'))->render(),
+        ]);
+    }
+
+    public function status(Request $request): View
+    {
+        $period = $this->activePeriod();
         $result = null;
         $error = null;
-        $nisnCheck = null;
+        $throttleKey = 'ppdb-status:'.$request->ip();
 
-        if ($request->filled('cek_nisn')) {
-            $nisn = $this->digits($request->input('cek_nisn'));
+        if (RateLimiter::tooManyAttempts($throttleKey, 15)) {
+            $error = 'Terlalu banyak percobaan pengecekan status. Tunggu satu menit lalu coba lagi.';
+        } elseif ($request->hasAny(['nisn', 'no_pendaftaran', 'tgl_lahir'])) {
+            RateLimiter::hit($throttleKey, 60);
 
-            $nisnCheck = [
-                'nisn' => $nisn,
-                'exists' => $period && $nisn !== ''
-                    && PpdbRegistration::where('period_id', $period->id)->where('nisn', $nisn)->exists(),
-            ];
+            $nisn = $this->digits($request->input('nisn'));
+            $number = strtoupper(trim((string) $request->input('no_pendaftaran')));
+            $birthDate = (string) $request->input('tgl_lahir');
+
+            if ($nisn === '' || $number === '' || $birthDate === '') {
+                $error = 'Lengkapi NISN, nomor pendaftaran, dan tanggal lahir terlebih dahulu.';
+            } elseif (strlen($nisn) !== 10) {
+                $error = 'NISN harus terdiri dari 10 angka.';
+            } else {
+                $result = PpdbRegistration::query()
+                    ->where('nisn', $nisn)
+                    ->where('no_pendaftaran', $number)
+                    ->whereDate('tgl_lahir', $birthDate)
+                    ->first();
+
+                if (! $result) {
+                    $error = 'Data pendaftaran tidak ditemukan. Periksa kembali NISN, nomor pendaftaran, dan tanggal lahir.';
+                }
+            }
         }
 
-        if ($request->filled('nisn') && $request->filled('tgl_lahir')) {
-            $registration = PpdbRegistration::query()
-                ->where('nisn', $this->digits($request->input('nisn')))
-                ->whereDate('tgl_lahir', $request->input('tgl_lahir'))
-                ->latest('id')
-                ->first();
+        return view('ppdb.status', compact('period', 'result', 'error'));
+    }
 
-            $registration
-                ? $result = $registration
-                : $error = 'Data pendaftaran tidak ditemukan. Periksa kembali NISN dan tanggal lahir.';
-        } elseif ($request->filled('no_pendaftaran') || $request->filled('nisn')) {
-            $registration = PpdbRegistration::where('no_pendaftaran', $request->input('no_pendaftaran'))
-                ->where('nisn', $request->input('nisn'))
-                ->first();
+    private function nisnCheck(mixed $raw): array
+    {
+        $period = $this->activePeriod();
+        $nisn = $this->digits($raw);
+        $valid = strlen($nisn) === 10;
 
-            $registration
-                ? $result = $registration
-                : $error = 'Data pendaftaran tidak ditemukan. Periksa kembali nomor pendaftaran dan NISN.';
-        }
-
-        return view('ppdb.index', compact('period', 'result', 'error', 'nisnCheck'));
+        return [
+            'nisn' => $nisn,
+            'valid' => $valid,
+            'exists' => $valid && $period !== null
+                && PpdbRegistration::where('period_id', $period->id)->where('nisn', $nisn)->exists(),
+            'open' => $period !== null,
+        ];
     }
 
     public function store(Request $request): RedirectResponse

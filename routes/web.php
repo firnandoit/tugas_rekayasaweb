@@ -36,7 +36,9 @@ Route::get('/agenda', [SiteProfileController::class, 'events'])->name('agenda.in
 Route::get('/agenda/{event}', [SiteProfileController::class, 'event'])->name('agenda.show');
 
 Route::get('/ppdb', [PpdbController::class, 'index'])->name('ppdb.index');
-Route::get('/ppdb/cek', [PpdbController::class, 'index'])->name('ppdb.check');
+Route::get('/ppdb/cek-nisn', [PpdbController::class, 'checkNisn'])->name('ppdb.cek-nisn');
+Route::get('/ppdb/status', [PpdbController::class, 'status'])->name('ppdb.status');
+Route::get('/ppdb/cek', [PpdbController::class, 'status'])->name('ppdb.check');
 Route::post('/ppdb', [PpdbController::class, 'store'])->name('ppdb.store');
 Route::get('/ppdb/sukses/{no}', [PpdbController::class, 'success'])->name('ppdb.success');
 
