@@ -21,8 +21,8 @@
         <div class="mb-4 flex flex-wrap gap-2">
             @foreach ($groups as $group => $items)
                 <button type="button" @click="tab = '{{ $group }}'"
-                    :class="tab === '{{ $group }}' ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50'"
-                    class="rounded-lg px-4 py-2 text-sm font-semibold transition">
+                    :class="tab === '{{ $group }}' ? 'bg-brand-700 text-white shadow-sm' : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50'"
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1">
                     {{ $labels[$group] ?? ucfirst($group) }}
                 </button>
             @endforeach
@@ -83,8 +83,8 @@
                     @endforeach
                 </div>
 
-                <div class="flex justify-end border-t border-gray-100 px-6 py-4">
-                    <button type="submit" class="btn-primary">Simpan {{ $labels[$group] ?? ucfirst($group) }}</button>
+                <div class="flex justify-end border-t border-gray-100 px-4 py-4 sm:px-6">
+                    <button type="submit" class="btn-primary w-full sm:w-auto">Simpan {{ $labels[$group] ?? ucfirst($group) }}</button>
                 </div>
             </form>
         @endforeach

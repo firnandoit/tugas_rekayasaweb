@@ -28,6 +28,10 @@
 
                 <form method="POST" action="{{ route('kontak.store') }}" class="mt-6 space-y-4">
                     @csrf
+                    <div class="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
+                        <label for="website">Website</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label class="label" for="name">Nama Lengkap <span class="text-red-500">*</span></label>

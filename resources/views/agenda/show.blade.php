@@ -33,7 +33,7 @@
             </dl>
 
             <div class="prose-content mt-6 max-w-none">
-                {!! $event->description !!}
+                {!! sanitize_html($event->description) !!}
             </div>
         </article>
     </section>

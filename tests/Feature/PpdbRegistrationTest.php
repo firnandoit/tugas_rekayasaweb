@@ -237,6 +237,85 @@ class PpdbRegistrationTest extends TestCase
         $this->assertFalse(PpdbRegistration::where('nisn', '0098765432')->exists());
     }
 
+    public function test_registration_is_rejected_when_the_quota_is_full(): void
+    {
+        $period = $this->period();
+        $period->update(['quota' => $period->registrations()->count()]);
+
+        $response = $this->from(route('ppdb.index'))->post(route('ppdb.store'), $this->payload());
+
+        $response->assertRedirect(route('ppdb.index'));
+        $response->assertSessionHasErrors('ppdb');
+        $this->assertFalse(PpdbRegistration::where('nisn', '0098765432')->exists());
+        $this->assertSame(0, $period->fresh()->remainingQuota());
+    }
+
+    public function test_quota_zero_means_unlimited(): void
+    {
+        $this->period()->update(['quota' => 0]);
+
+        $this->post(route('ppdb.store'), $this->payload())->assertRedirect();
+
+        $this->assertDatabaseHas('ppdb_registrations', ['nisn' => '0098765432']);
+    }
+
+    public function test_the_registration_page_shows_the_remaining_quota(): void
+    {
+        $this->period()->update(['quota' => 10]);
+
+        $this->get(route('ppdb.index'))
+            ->assertOk()
+            ->assertSee('Sisa 2 kuota');
+    }
+
+    public function test_the_registration_form_is_closed_when_the_quota_is_full(): void
+    {
+        $period = $this->period();
+        $period->update(['quota' => $period->registrations()->count()]);
+
+        $this->get(route('ppdb.index'))
+            ->assertOk()
+            ->assertSee('Kuota gelombang ini sudah penuh')
+            ->assertDontSee('name="nama"', false);
+    }
+
+    public function test_registration_numbers_are_not_reused_after_a_registration_is_deleted(): void
+    {
+        $this->post(route('ppdb.store'), $this->payload());
+
+        $first = PpdbRegistration::where('nisn', '0098765432')->firstOrFail();
+        $this->assertSame('PPDB20260009', $first->no_pendaftaran);
+
+        $first->delete();
+
+        $this->post(route('ppdb.store'), $this->payload(['nisn' => '0098765433']));
+
+        $second = PpdbRegistration::where('nisn', '0098765433')->firstOrFail();
+        $this->assertSame('PPDB20260010', $second->no_pendaftaran);
+    }
+
+    public function test_the_newest_period_wins_when_two_are_active(): void
+    {
+        // Data lama yang belum sempat dirapikan: dua gelombang sama-sama aktif.
+        $seeded = PpdbPeriod::where('name', 'PPDB 2026/2027')->firstOrFail();
+
+        PpdbPeriod::create([
+            'name' => 'PPDB 2025/2026',
+            'start_date' => now()->subMonths(6),
+            'end_date' => now()->addMonth(),
+            'quota' => 100,
+            'is_active' => true,
+        ]);
+
+        $this->post(route('ppdb.store'), $this->payload());
+
+        // Gelombang dengan tanggal mulai terbaru yang dipakai.
+        $this->assertDatabaseHas('ppdb_registrations', [
+            'nisn' => '0098765432',
+            'period_id' => $seeded->id,
+        ]);
+    }
+
     public function test_the_same_nisn_may_register_again_in_a_later_period(): void
     {
         $this->post(route('ppdb.store'), $this->payload());

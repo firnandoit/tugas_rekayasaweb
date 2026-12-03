@@ -26,10 +26,10 @@
                             @endif
                             <p class="truncate px-2 py-1 text-xs text-gray-500">{{ $item->caption ?: ($item->type === 'foto' ? 'Foto' : $item->url) }}</p>
                             <button type="button"
-                                class="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-600 opacity-0 shadow transition group-hover:opacity-100"
+                                class="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-red-600 opacity-100 shadow transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                                 data-item-delete-url="{{ route('admin.galleries.items.destroy', $item->id) }}"
                                 data-refresh-url="{{ route('admin.galleries.items', $gallery->id) }}"
-                                title="Hapus item">
+                                title="Hapus item" aria-label="Hapus item galeri">
                                 <x-icon name="trash" class="h-3.5 w-3.5" />
                             </button>
                         </div>
@@ -70,7 +70,7 @@
                 </div>
 
                 <div class="flex justify-end">
-                    <button type="submit" class="btn-primary">Tambah Item</button>
+                    <button type="submit" class="btn-primary w-full sm:w-auto">Tambah Item</button>
                 </div>
             </form>
         </div>

@@ -68,13 +68,28 @@
         @apply w-full text-left text-sm text-gray-600;
     }
     .table-admin thead {
-        @apply bg-gray-50 text-xs uppercase tracking-wide text-gray-500;
+        @apply bg-gray-50 text-[11px] uppercase tracking-wider text-gray-500;
     }
     .table-admin th {
-        @apply px-4 py-3 font-semibold;
+        @apply whitespace-nowrap px-4 py-3 font-semibold;
     }
     .table-admin td {
         @apply border-t border-gray-100 px-4 py-3 align-middle;
+    }
+    .table-admin tbody tr {
+        @apply transition-colors;
+    }
+    .table-admin tbody tr:hover {
+        @apply bg-gray-50/80;
+    }
+    .icon-btn {
+        @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1;
+    }
+    .icon-btn-brand {
+        @apply hover:bg-brand-50 hover:text-brand-700;
+    }
+    .icon-btn-danger {
+        @apply hover:bg-red-50 hover:text-red-600 focus-visible:ring-red-500;
     }
     .prose-content {
         @apply text-gray-700 leading-relaxed;
@@ -134,6 +149,225 @@
         letter-spacing: 0.18em;
         text-transform: uppercase;
         color: #6ee7b7;
+    }
+}
+
+/* Tabel admin berubah menjadi daftar kartu saat ruangnya tidak cukup.
+   Ambangnya mengikuti jumlah kolom: makin lebar tabel, makin cepat ia
+   berubah bentuk. Label tiap sel diambil dari atribut data-label. */
+@media (max-width: 767.98px) {
+    .table-admin,
+    .table-admin thead,
+    .table-admin tbody,
+    .table-admin tr,
+    .table-admin td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-admin thead {
+        display: none;
+    }
+
+    .table-admin tbody {
+        padding: 0.75rem;
+    }
+
+    .table-admin tbody tr {
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+
+    .table-admin tbody tr:last-child {
+        margin-bottom: 0;
+    }
+
+    .table-admin tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0.75rem;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .table-admin tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        text-align: left;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #6b7280;
+    }
+
+    .table-admin tbody td[data-label=""]::before,
+    .table-admin tbody td:not([data-label])::before {
+        display: none;
+    }
+
+    .table-admin tbody td[data-label=""] {
+        justify-content: flex-end;
+    }
+
+    .table-admin tbody td[colspan] {
+        display: block;
+        padding: 2rem 1rem;
+        text-align: center;
+    }
+
+    .table-admin tbody tr:hover {
+        background: #fff;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .table-admin--wide,
+    .table-admin--wide thead,
+    .table-admin--wide tbody,
+    .table-admin--wide tr,
+    .table-admin--wide td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-admin--wide thead {
+        display: none;
+    }
+
+    .table-admin--wide tbody {
+        padding: 0.75rem;
+    }
+
+    .table-admin--wide tbody tr {
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+
+    .table-admin--wide tbody tr:last-child {
+        margin-bottom: 0;
+    }
+
+    .table-admin--wide tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0.75rem;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .table-admin--wide tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        text-align: left;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #6b7280;
+    }
+
+    .table-admin--wide tbody td[data-label=""]::before,
+    .table-admin--wide tbody td:not([data-label])::before {
+        display: none;
+    }
+
+    .table-admin--wide tbody td[data-label=""] {
+        justify-content: flex-end;
+    }
+
+    .table-admin--wide tbody td[colspan] {
+        display: block;
+        padding: 2rem 1rem;
+        text-align: center;
+    }
+
+    .table-admin--wide tbody tr:hover {
+        background: #fff;
+    }
+}
+
+@media (max-width: 1279.98px) {
+    .table-admin--xwide,
+    .table-admin--xwide thead,
+    .table-admin--xwide tbody,
+    .table-admin--xwide tr,
+    .table-admin--xwide td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-admin--xwide thead {
+        display: none;
+    }
+
+    .table-admin--xwide tbody {
+        padding: 0.75rem;
+    }
+
+    .table-admin--xwide tbody tr {
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+
+    .table-admin--xwide tbody tr:last-child {
+        margin-bottom: 0;
+    }
+
+    .table-admin--xwide tbody td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.5rem 0.75rem;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .table-admin--xwide tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        text-align: left;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #6b7280;
+    }
+
+    .table-admin--xwide tbody td[data-label=""]::before,
+    .table-admin--xwide tbody td:not([data-label])::before {
+        display: none;
+    }
+
+    .table-admin--xwide tbody td[data-label=""] {
+        justify-content: flex-end;
+    }
+
+    .table-admin--xwide tbody td[colspan] {
+        display: block;
+        padding: 2rem 1rem;
+        text-align: center;
+    }
+
+    .table-admin--xwide tbody tr:hover {
+        background: #fff;
     }
 }
 

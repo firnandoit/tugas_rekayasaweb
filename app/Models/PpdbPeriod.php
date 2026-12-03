@@ -11,7 +11,7 @@ class PpdbPeriod extends Model
 {
     use LogsAdminActivity;
 
-    protected $fillable = ['name', 'start_date', 'end_date', 'quota', 'is_active'];
+    protected $fillable = ['name', 'start_date', 'end_date', 'quota', 'last_sequence', 'is_active'];
 
     protected $casts = ['start_date' => 'date', 'end_date' => 'date', 'is_active' => 'boolean'];
 
@@ -23,5 +23,24 @@ class PpdbPeriod extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Sisa kuota, atau null bila gelombang tidak dibatasi (quota 0).
+     */
+    public function remainingQuota(): ?int
+    {
+        if ($this->quota <= 0) {
+            return null;
+        }
+
+        $registered = $this->registrations_count ?? $this->registrations()->count();
+
+        return max(0, $this->quota - $registered);
+    }
+
+    public function isFull(): bool
+    {
+        return $this->remainingQuota() === 0;
     }
 }

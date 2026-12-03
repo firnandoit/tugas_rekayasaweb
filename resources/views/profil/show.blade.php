@@ -31,7 +31,7 @@
                 @endif
 
                 <div class="prose-content max-w-none">
-                    {!! $page->content !!}
+                    {!! sanitize_html($page->content) !!}
                 </div>
 
                 <div class="mt-8 border-t border-gray-100 pt-6 text-sm text-gray-500">

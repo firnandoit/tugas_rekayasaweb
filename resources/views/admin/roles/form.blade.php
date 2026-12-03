@@ -26,11 +26,12 @@
 
                 <div>
                     <p class="label">Hak Akses per Modul</p>
-                    <div class="overflow-x-auto rounded-lg border border-gray-200">
-                        <table class="w-full text-sm">
-                            <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                    <p class="mb-2 text-xs text-gray-500 sm:hidden">Geser tabel ke samping untuk melihat semua hak akses.</p>
+                    <div class="overflow-x-auto rounded-lg border border-gray-200" tabindex="0" aria-label="Matriks hak akses per modul">
+                        <table class="w-full min-w-[560px] text-sm">
+                            <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
                                 <tr>
-                                    <th class="px-4 py-2 text-left">Modul</th>
+                                    <th class="sticky left-0 z-10 border-r border-gray-100 bg-gray-50 px-4 py-2 text-left">Modul</th>
                                     @foreach ($actions as $action)
                                         <th class="px-3 py-2 text-center">{{ ucfirst($action) }}</th>
                                     @endforeach
@@ -39,7 +40,7 @@
                             <tbody>
                                 @foreach ($modules as $module => $label)
                                     <tr class="border-t border-gray-100">
-                                        <td class="px-4 py-2 font-medium text-gray-700">{{ $label }}</td>
+                                        <td class="sticky left-0 z-10 border-r border-gray-100 bg-white px-4 py-2 font-medium text-gray-700">{{ $label }}</td>
                                         @foreach ($actions as $action)
                                             @php $permission = $module.'.'.$action; @endphp
                                             <td class="px-3 py-2 text-center">

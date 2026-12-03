@@ -29,7 +29,7 @@
                     @endif
 
                     <div class="prose-content mt-6 max-w-none">
-                        {!! $post->content !!}
+                        {!! sanitize_html($post->content) !!}
                     </div>
 
                     @if ($post->tags->isNotEmpty())

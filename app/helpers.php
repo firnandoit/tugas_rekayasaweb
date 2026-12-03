@@ -3,6 +3,8 @@
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 if (! function_exists('settings_all')) {
     /**
@@ -62,5 +64,34 @@ if (! function_exists('rupiah')) {
     function rupiah(float|int $value): string
     {
         return 'Rp '.number_format($value, 0, ',', '.');
+    }
+}
+
+if (! function_exists('sanitize_html')) {
+    /**
+     * Membersihkan HTML dari editor sebelum ditampilkan. Konten berita, halaman,
+     * pengumuman, dan agenda disimpan sebagai HTML mentah dan dirender dengan
+     * {!! !!}, sehingga akun operator bisa menyisipkan <script> yang jalan di
+     * browser pengunjung maupun admin lain tanpa ini.
+     */
+    function sanitize_html(?string $html): string
+    {
+        if ($html === null || trim($html) === '') {
+            return '';
+        }
+
+        static $sanitizer = null;
+
+        $sanitizer ??= new HtmlSanitizer(
+            (new HtmlSanitizerConfig)
+                ->allowSafeElements()
+                ->allowRelativeLinks()
+                ->allowRelativeMedias()
+                ->allowAttribute('class', '*')
+                ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
+                ->allowMediaSchemes(['http', 'https'])
+        );
+
+        return $sanitizer->sanitize($html);
     }
 }

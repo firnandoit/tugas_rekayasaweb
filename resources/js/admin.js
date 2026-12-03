@@ -29,6 +29,13 @@ window.closeModal = function () {
     }
 };
 
+document.addEventListener('keydown', (event) => {
+    const root = document.getElementById('modal-root');
+    if (event.key === 'Escape' && root && root.innerHTML.trim() !== '') {
+        window.closeModal();
+    }
+});
+
 window.initRichText = function (scope = document) {
     if (!window.tinymce) return;
 
@@ -348,6 +355,12 @@ function spaUpdateNav(pathname) {
 
         link.classList.remove(...activeClass, ...inactiveClass);
         link.classList.add(...(active ? activeClass : inactiveClass));
+
+        if (active) {
+            link.setAttribute('aria-current', 'page');
+        } else {
+            link.removeAttribute('aria-current');
+        }
     });
 }
 

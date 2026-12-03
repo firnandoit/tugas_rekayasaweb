@@ -15,8 +15,20 @@ class ImageUploader
      */
     public static function store(UploadedFile $file, string $directory): string
     {
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-        $path = trim($directory, '/') . '/' . Str::random(24) . '.' . $extension;
+        // Ekstensi diambil dari hasil deteksi MIME di server, bukan dari nama file
+        // kiriman. Kalau memakai getClientOriginalExtension(), file bernama
+        // "foto.php" yang isinya gambar sah akan tersimpan sebagai .php di disk publik.
+        $extension = strtolower((string) $file->extension());
+
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            $extension = 'jpg';
+        }
+
+        if ($extension === 'jpeg') {
+            $extension = 'jpg';
+        }
+
+        $path = trim($directory, '/').'/'.Str::random(24).'.'.$extension;
 
         Storage::disk('public')->makeDirectory(dirname($path));
 

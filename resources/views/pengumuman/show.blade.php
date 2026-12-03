@@ -27,7 +27,7 @@
             @endif
 
             <div class="prose-content mt-6 max-w-none">
-                {!! $announcement->content !!}
+                {!! sanitize_html($announcement->content) !!}
             </div>
 
             @if ($announcement->file)

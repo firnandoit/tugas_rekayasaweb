@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Exceptions\PpdbQuotaFullException;
 use App\Http\Controllers\Controller;
 use App\Models\PpdbPeriod;
 use App\Models\PpdbRegistration;
@@ -35,7 +36,11 @@ class PpdbController extends Controller
             ? $this->nisnCheck($request->input('cek_nisn'))
             : null;
 
-        return view('ppdb.index', compact('period', 'nisnCheck'));
+        return view('ppdb.index', [
+            'period' => $period,
+            'nisnCheck' => $nisnCheck,
+            'remaining' => $period?->remainingQuota(),
+        ]);
     }
 
     /**
@@ -172,6 +177,11 @@ class PpdbController extends Controller
             return back()->withInput()->withErrors(['nisn' => $this->duplicateMessage($data['nisn'])]);
         }
 
+        // Dicek sebelum berkas diunggah supaya tidak ada file yatim saat kuota penuh.
+        if ($period->isFull()) {
+            return back()->withInput()->withErrors(['ppdb' => $this->quotaMessage($period)]);
+        }
+
         $berkas = [];
         foreach ($request->file('berkas', []) as $key => $file) {
             if ($file) {
@@ -181,6 +191,14 @@ class PpdbController extends Controller
 
         try {
             $registration = $this->createRegistration($period, $data, $berkas);
+        } catch (PpdbQuotaFullException) {
+            // Kuota tersisa satu dan dua pendaftar mengirim bersamaan: yang kalah
+            // harus kehilangan berkasnya juga, bukan meninggalkan file di disk.
+            foreach ($berkas as $path) {
+                ImageUploader::delete($path);
+            }
+
+            return back()->withInput()->withErrors(['ppdb' => $this->quotaMessage($period)]);
         } catch (QueryException $e) {
             // NISN yang sama bisa lolos pengecekan di atas bila dua tab mengirim bersamaan.
             $duplicate = PpdbRegistration::where('period_id', $period->id)
@@ -189,6 +207,10 @@ class PpdbController extends Controller
 
             if (! $duplicate) {
                 throw $e;
+            }
+
+            foreach ($berkas as $path) {
+                ImageUploader::delete($path);
             }
 
             return back()->withInput()->withErrors(['nisn' => $this->duplicateMessage($data['nisn'])]);
@@ -213,12 +235,34 @@ class PpdbController extends Controller
         while (true) {
             try {
                 return DB::transaction(function () use ($period, $data, $berkas) {
-                    $sequence = $period->registrations()->count() + 1;
+                    // Kunci baris gelombang supaya dua kiriman bersamaan tidak
+                    // sama-sama lolos saat sisa kuota tinggal satu.
+                    $locked = PpdbPeriod::query()->whereKey($period->getKey())->lockForUpdate()->firstOrFail();
+
+                    if ($locked->quota > 0 && $locked->registrations()->count() >= $locked->quota) {
+                        throw new PpdbQuotaFullException;
+                    }
+
+                    $prefix = 'PPDB'.$locked->start_date->format('Y');
+
+                    // Nomor terakhir diambil dari penghitung gelombang, bukan dari
+                    // jumlah baris, supaya nomor yang sudah terbit tidak dipakai ulang
+                    // setelah pendaftar dihapus.
+                    $highest = PpdbRegistration::query()
+                        ->where('no_pendaftaran', 'like', $prefix.'%')
+                        ->max('no_pendaftaran');
+
+                    $sequence = max(
+                        (int) $locked->last_sequence,
+                        $highest ? (int) substr($highest, strlen($prefix)) : 0,
+                    ) + 1;
 
                     do {
-                        $number = 'PPDB'.$period->start_date->format('Y').str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+                        $number = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
                         $sequence++;
                     } while (PpdbRegistration::where('no_pendaftaran', $number)->exists());
+
+                    $locked->forceFill(['last_sequence' => $sequence - 1])->save();
 
                     return PpdbRegistration::create([
                         'period_id' => $period->id,
@@ -250,11 +294,17 @@ class PpdbController extends Controller
         return 'NISN '.$nisn.' sudah terdaftar pada gelombang ini. Jika ini pendaftaran Anda, cek status dengan NISN dan tanggal lahir. Jika NISN yang Anda masukkan keliru, perbaiki lalu kirim ulang.';
     }
 
+    private function quotaMessage(PpdbPeriod $period): string
+    {
+        return 'Kuota '.$period->name.' sudah penuh ('.$period->quota.' siswa). Pendaftaran tidak dapat dilanjutkan. Silakan hubungi panitia PPDB untuk informasi gelombang berikutnya.';
+    }
+
     private function activePeriod(): ?PpdbPeriod
     {
         return PpdbPeriod::active()
             ->whereDate('start_date', '<=', now())
             ->whereDate('end_date', '>=', now())
+            ->orderByDesc('start_date')
             ->first();
     }
 

@@ -1,14 +1,14 @@
 <div class="card overflow-hidden">
     <form data-table-search action="{{ route('admin.roles.index') }}" method="GET" class="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4">
-        <div class="relative">
+        <div class="relative w-full sm:w-auto">
             <x-icon name="search" class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari role…" class="input w-64 pl-9">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari role…" class="input w-full pl-9 sm:w-64">
         </div>
-        <button type="submit" class="btn-secondary">Cari</button>
-        <span class="ml-auto text-xs text-gray-400">{{ $roles->total() }} role</span>
+        <button type="submit" class="btn-secondary w-full sm:w-auto">Cari</button>
+        <span class="w-full text-right text-xs text-gray-400 sm:ml-auto sm:w-auto">{{ $roles->total() }} role</span>
     </form>
 
-    <div class="overflow-x-auto">
+    <div class="table-admin-wrap overflow-x-auto" tabindex="0" aria-label="Tabel role">
         <table class="table-admin">
             <thead>
                 <tr>
@@ -21,20 +21,20 @@
             <tbody>
                 @forelse ($roles as $role)
                     <tr>
-                        <td class="font-medium text-gray-800">{{ $role->name }}</td>
-                        <td><span class="badge bg-brand-50 text-brand-700">{{ $role->permissions_count }}</span></td>
-                        <td>{{ $role->users_count }}</td>
-                        <td class="text-right">
+                        <td data-label="Nama Role" class="font-medium text-gray-800">{{ $role->name }}</td>
+                        <td data-label="Jumlah Permission"><span class="badge bg-brand-50 text-brand-700">{{ $role->permissions_count }}</span></td>
+                        <td data-label="Jumlah Pengguna">{{ $role->users_count }}</td>
+                        <td data-label="" class="text-right">
                             <div class="inline-flex items-center gap-1">
                                 @can('role.edit')
-                                    <button type="button" class="rounded-md p-2 text-gray-400 hover:bg-brand-50 hover:text-brand-700" title="Edit"
+                                    <button type="button" class="icon-btn icon-btn-brand" title="Edit"
                                         data-modal-url="{{ route('admin.roles.edit', $role) }}">
                                         <x-icon name="edit" class="h-4 w-4" />
                                     </button>
                                 @endcan
                                 @can('role.delete')
                                     @if ($role->name !== 'Super Admin')
-                                        <button type="button" class="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Hapus"
+                                        <button type="button" class="icon-btn icon-btn-danger" title="Hapus"
                                             data-delete-url="{{ route('admin.roles.destroy', $role) }}">
                                             <x-icon name="trash" class="h-4 w-4" />
                                         </button>
@@ -44,7 +44,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="py-12 text-center text-sm text-gray-400">Tidak ada role.</td></tr>
+                    <tr><td data-label="" colspan="4" class="py-12 text-center text-sm text-gray-400">Tidak ada role.</td></tr>
                 @endforelse
             </tbody>
         </table>

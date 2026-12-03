@@ -6,15 +6,15 @@
 @section('content')
     <div class="card overflow-hidden">
         <form method="GET" action="{{ route('admin.activity.index') }}" class="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4">
-            <div class="relative">
+            <div class="relative w-full sm:w-auto">
                 <x-icon name="search" class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari aktivitas…" class="input w-64 pl-9">
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari aktivitas…" class="input w-full pl-9 sm:w-64">
             </div>
-            <button type="submit" class="btn-secondary">Cari</button>
-            <span class="ml-auto text-xs text-gray-400">{{ $activities->total() }} catatan</span>
+            <button type="submit" class="btn-secondary w-full sm:w-auto">Cari</button>
+            <span class="w-full text-right text-xs text-gray-400 sm:ml-auto sm:w-auto">{{ $activities->total() }} catatan</span>
         </form>
 
-        <div class="overflow-x-auto">
+        <div class="table-admin-wrap overflow-x-auto" tabindex="0" aria-label="Tabel log aktivitas">
             <table class="table-admin">
                 <thead>
                     <tr>
@@ -27,18 +27,24 @@
                 <tbody>
                     @forelse ($activities as $activity)
                         <tr>
-                            <td class="whitespace-nowrap text-xs text-gray-500">{{ $activity->created_at?->format('d/m/Y H:i') }}</td>
-                            <td class="font-medium text-gray-800">{{ $activity->causer?->name ?? 'Sistem' }}</td>
-                            <td>
-                                <span class="badge bg-brand-50 text-brand-700">{{ $activity->event ?? 'update' }}</span>
-                                <span class="ml-1">{{ $activity->description }}</span>
+                            <td data-label="Waktu" class="whitespace-nowrap text-xs text-gray-500">{{ $activity->created_at?->format('d/m/Y H:i') }}</td>
+                            <td data-label="Pengguna" class="font-medium text-gray-800">{{ $activity->causer?->name ?? 'Sistem' }}</td>
+                            <td data-label="Aktivitas">
+                                <div class="min-w-0">
+                                    @if ($activity->event && $activity->event !== $activity->description)
+                                        <span class="badge bg-brand-50 text-brand-700">{{ $activity->event }}</span>
+                                        <span class="ml-1">{{ $activity->description }}</span>
+                                    @else
+                                        {{ $activity->description }}
+                                    @endif
+                                </div>
                             </td>
-                            <td class="text-xs text-gray-500">
+                            <td data-label="Objek" class="text-xs text-gray-500">
                                 {{ $activity->subject ? class_basename($activity->subject) . ' #' . $activity->subject_id : '-' }}
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="py-12 text-center text-sm text-gray-400">Belum ada aktivitas.</td></tr>
+                        <tr><td data-label="" colspan="4" class="py-12 text-center text-sm text-gray-400">Belum ada aktivitas.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PpdbPeriod;
 use App\Models\PpdbRegistration;
+use App\Support\ImageUploader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -43,6 +44,12 @@ class PpdbRegistrationController extends Controller
 
     public function destroy(PpdbRegistration $registration): JsonResponse
     {
+        // Berkas pendaftar disimpan di disk publik dan tidak ikut terhapus
+        // bersama baris database.
+        foreach (($registration->berkas ?? []) as $path) {
+            ImageUploader::delete($path);
+        }
+
         $registration->delete();
 
         return response()->json(['message' => 'Data pendaftar berhasil dihapus.']);

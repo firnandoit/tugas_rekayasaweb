@@ -25,7 +25,14 @@
                             </div>
                             <div>
                                 <p class="text-xs uppercase tracking-wide text-brand-500">Kuota</p>
-                                <p class="font-bold text-brand-800">{{ $period->quota }} siswa</p>
+                                <p class="font-bold text-brand-800">
+                                    {{ $period->quota > 0 ? $period->quota . ' siswa' : 'Tidak dibatasi' }}
+                                </p>
+                                @if ($remaining !== null)
+                                    <p class="mt-0.5 text-xs {{ $remaining === 0 ? 'font-semibold text-red-600' : 'text-brand-600' }}">
+                                        {{ $remaining === 0 ? 'Kuota sudah penuh' : 'Sisa ' . $remaining . ' kuota' }}
+                                    </p>
+                                @endif
                             </div>
                         </div>
                     @else
@@ -123,7 +130,31 @@
                     </div>
                 @endif
 
-                @if ($period)
+                @if ($errors->any())
+                    <div class="rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-100">
+                        <p class="font-semibold">Periksa kembali isian Anda:</p>
+                        <ul class="mt-1 list-disc pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($period && $remaining === 0)
+                    <div class="card p-6">
+                        <h3 class="font-bold text-gray-900">Kuota gelombang ini sudah penuh</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-gray-600">
+                            Seluruh kuota {{ $period->name }} sudah terisi. Pendaftaran baru tidak dapat diterima
+                            sampai panitia membuka gelombang berikutnya. Hubungi panitia untuk informasi jadwal
+                            pembukaan gelombang selanjutnya.
+                        </p>
+                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', setting('whatsapp', '')) }}" target="_blank" rel="noopener"
+                           class="btn-secondary mt-4">Hubungi Panitia</a>
+                    </div>
+                @endif
+
+                @if ($period && $remaining !== 0)
                     <form method="POST" action="{{ route('ppdb.store') }}" enctype="multipart/form-data" class="card p-6">
                         @csrf
                         <div class="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
@@ -131,17 +162,6 @@
                             <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
                         </div>
                         <h3 class="mb-4 font-bold text-gray-900">Formulir Pendaftaran</h3>
-
-                        @if ($errors->any())
-                            <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
-                                <p class="font-semibold">Periksa kembali isian Anda:</p>
-                                <ul class="mt-1 list-disc pl-5">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
 
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div class="sm:col-span-2">
