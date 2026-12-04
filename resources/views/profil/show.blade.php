@@ -4,7 +4,7 @@
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($page->content), 150))
 
 @section('content')
-    <x-page-header :title="$page->title" subtitle="{{ setting('tagline') }}" />
+    <x-page-header :title="$page->title" :subtitle="setting('tagline')" />
 
     <section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div class="grid gap-8 lg:grid-cols-[260px_1fr]">
